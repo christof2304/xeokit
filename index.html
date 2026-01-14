@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GeoBIM Viewer</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Styles -->
+    <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Sidebar -->
+        <aside class="sidebar">
+            <div class="sidebar-header">
+                <h1 class="logo">
+                    <span class="logo-geo">Geo</span><span class="logo-bim">BIM</span>
+                </h1>
+                <span class="logo-subtitle">IFC Viewer</span>
+            </div>
+            
+            <!-- Model List -->
+            <div class="panel">
+                <div class="panel-header">
+                    <h2>Modelle</h2>
+                    <button id="refreshBtn" class="btn-icon" title="Aktualisieren">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M23 4v6h-6M1 20v-6h6"/>
+                            <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="panel-content">
+                    <ul id="modelList" class="model-list">
+                        <li class="model-list-empty">Lade Modelle...</li>
+                    </ul>
+                </div>
+            </div>
+            
+            <!-- Model Tree (populated when model loads) -->
+            <div class="panel" id="treePanel" style="display: none;">
+                <div class="panel-header">
+                    <h2>Struktur</h2>
+                    <button id="expandAllBtn" class="btn-icon" title="Alle aufklappen">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 5v14M5 12h14"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="panel-content">
+                    <div id="treeContainer" class="tree-container"></div>
+                </div>
+            </div>
+            
+            <!-- Properties Panel -->
+            <div class="panel" id="propsPanel" style="display: none;">
+                <div class="panel-header">
+                    <h2>Eigenschaften</h2>
+                </div>
+                <div class="panel-content">
+                    <div id="propsContainer" class="props-container">
+                        <p class="props-hint">Klicken Sie auf ein Element</p>
+                    </div>
+                </div>
+            </div>
+        </aside>
+        
+        <!-- Main Viewer Area -->
+        <main class="viewer-main">
+            <!-- Toolbar -->
+            <div class="toolbar">
+                <div class="toolbar-group">
+                    <button id="fitBtn" class="toolbar-btn" title="Gesamtansicht (F)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+                        </svg>
+                    </button>
+                    <button id="firstPersonBtn" class="toolbar-btn" title="Begehung (W)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="5" r="3"/>
+                            <path d="M12 8v8M8 21l4-5 4 5M6 13l6 2 6-2"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="toolbar-group">
+                    <button id="orthoBtn" class="toolbar-btn" title="Orthogonal (O)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18" rx="2"/>
+                        </svg>
+                    </button>
+                    <button id="perspBtn" class="toolbar-btn active" title="Perspektive (P)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="toolbar-group">
+                    <button id="sectionBtn" class="toolbar-btn" title="Schnittebene (S)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="3" y="3" width="18" height="18"/>
+                            <line x1="3" y1="12" x2="21" y2="12"/>
+                        </svg>
+                    </button>
+                    <button id="measureBtn" class="toolbar-btn" title="Messen (M)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M2 12h4M18 12h4M12 2v4M12 18v4"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+                <div class="toolbar-group">
+                    <button id="xrayBtn" class="toolbar-btn" title="Röntgen (X)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <circle cx="12" cy="12" r="10" stroke-dasharray="3 3"/>
+                            <circle cx="12" cy="12" r="4"/>
+                        </svg>
+                    </button>
+                    <button id="hideSelectedBtn" class="toolbar-btn" title="Auswahl ausblenden (H)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/>
+                            <line x1="1" y1="1" x2="23" y2="23"/>
+                        </svg>
+                    </button>
+                    <button id="showAllBtn" class="toolbar-btn" title="Alles zeigen (A)">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                            <circle cx="12" cy="12" r="3"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Canvas Container -->
+            <div id="viewerContainer" class="viewer-container">
+                <canvas id="viewerCanvas"></canvas>
+                
+                <!-- Loading Overlay -->
+                <div id="loadingOverlay" class="loading-overlay" style="display: none;">
+                    <div class="loading-spinner"></div>
+                    <p id="loadingText">Lade Modell...</p>
+                    <div class="loading-progress">
+                        <div id="loadingBar" class="loading-bar"></div>
+                    </div>
+                </div>
+                
+                <!-- Empty State -->
+                <div id="emptyState" class="empty-state">
+                    <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1">
+                        <path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/>
+                        <polyline points="3.27 6.96 12 12.01 20.73 6.96"/>
+                        <line x1="12" y1="22.08" x2="12" y2="12"/>
+                    </svg>
+                    <h2>Kein Modell geladen</h2>
+                    <p>Wählen Sie ein IFC-Modell aus der Liste</p>
+                </div>
+            </div>
+            
+            <!-- NavCube Container -->
+            <div id="navCubeContainer" class="navcube-container"></div>
+        </main>
+    </div>
+    
+    <!-- xeokit -->
+    <script src="https://cdn.jsdelivr.net/npm/@xeokit/xeokit-sdk@2.6.1/dist/xeokit-sdk.es.min.js" type="module"></script>
+    
+    <!-- App -->
+    <script type="module" src="js/app.js"></script>
+</body>
+</html>
